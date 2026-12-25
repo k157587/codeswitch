@@ -1,4 +1,10 @@
-const API_BASE = '';
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+export function resolveAssetUrl(path) {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {

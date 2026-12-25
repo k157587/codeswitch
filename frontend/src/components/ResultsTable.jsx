@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Search, Star } from 'lucide-react';
 import DiffText from './DiffText.jsx';
+import { resolveAssetUrl } from '../api.js';
 
 const FAILURE_TAGS = [
   'Dropped Digit',
@@ -177,7 +178,7 @@ export default function ResultsTable({ results = [], onUpdateFeedback }) {
                       <audio
                         controls
                         preload="none"
-                        src={row.audio_url}
+                        src={resolveAssetUrl(row.audio_url)}
                         className="bench-audio mb-2"
                       />
                     ) : (
