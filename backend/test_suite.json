@@ -138,5 +138,40 @@
     "language_code": "en-IN",
     "text": "Invoice INV-2026-00419 due on 31 Dec 2026. Total payable: Rs. 1,05,009 only (inclusive of 18% GST).",
     "notes": "Invoice code with leading zeros, date, and zero-heavy lakh amount."
+  },
+  {
+    "id": "ai-otp-bank-dd322",
+    "category": "OTP & Banking",
+    "language_code": "hi-IN",
+    "text": "OTP 091250 दर्ज करें, अकाउंट 0004567891 एक्टिव है।",
+    "notes": "Leading zeros in OTP and account number may be dropped by normalizers."
+  },
+  {
+    "id": "ai-otp-bank-03c2b",
+    "category": "OTP & Banking",
+    "language_code": "hi-IN",
+    "text": "लोन ₹12,50,000 मंजूर हुआ, EMI हर महीने ₹18,500 है।",
+    "notes": "Indian lakh/crore comma grouping risks mispronunciation as western thousands."
+  },
+  {
+    "id": "ai-otp-bank-ef856",
+    "category": "OTP & Banking",
+    "language_code": "hi-IN",
+    "text": "IFSC SBIN0001234, UPI ID anil@okaxis, PAN ABCDE1234F वेरिफाई करें।",
+    "notes": "Mixed alphanumeric codes with special characters challenge tokenizer boundaries."
+  },
+  {
+    "id": "ai-otp-bank-5e8ca",
+    "category": "OTP & Banking",
+    "language_code": "hi-IN",
+    "text": "TDS 0.5% कटेगा, maturity 31/03/2025, OTP 882211 दर्ज करें।",
+    "notes": "Decimal dosage alongside slashed date confuses number and date normalizers."
+  },
+  {
+    "id": "ai-otp-bank-0c667",
+    "category": "OTP & Banking",
+    "language_code": "hi-IN",
+    "text": "NACH mandate active, CVV 4521, OTP 009911 सत्यापन के लिए।",
+    "notes": "Acronym NACH and leading zero OTP create tokenization ambiguity."
   }
 ]

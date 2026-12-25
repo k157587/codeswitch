@@ -17,6 +17,12 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 def init_db() -> None:
     with get_conn() as conn:
         conn.executescript(
@@ -34,6 +40,8 @@ def init_db() -> None:
                 pitch REAL NOT NULL,
                 loudness REAL NOT NULL,
                 temperature REAL NOT NULL,
+                speech_sample_rate INTEGER NOT NULL DEFAULT 22050,
+                dict_id TEXT,
                 prompt_count INTEGER NOT NULL DEFAULT 0,
                 avg_wer REAL NOT NULL DEFAULT 0,
                 avg_cer REAL NOT NULL DEFAULT 0,
@@ -58,6 +66,7 @@ def init_db() -> None:
                 cer REAL,
                 digit_retention REAL,
                 diff_tokens_json TEXT NOT NULL DEFAULT '[]',
+                warnings_json TEXT NOT NULL DEFAULT '[]',
                 mos_rating INTEGER,
                 failure_tags_json TEXT NOT NULL DEFAULT '[]',
                 error TEXT,
@@ -74,9 +83,14 @@ def init_db() -> None:
             );
             """
         )
+        # Safe migrations for pre-existing databases
+        _ensure_column(conn, "runs", "speech_sample_rate", "INTEGER NOT NULL DEFAULT 22050")
+        _ensure_column(conn, "runs", "dict_id", "TEXT")
+        _ensure_column(conn, "results", "warnings_json", "TEXT NOT NULL DEFAULT '[]'")
 
 
 def _deserialize_run(row: sqlite3.Row) -> dict[str, Any]:
+    keys = set(row.keys())
     return {
         "id": row["id"],
         "created_at": row["created_at"],
@@ -90,6 +104,8 @@ def _deserialize_run(row: sqlite3.Row) -> dict[str, Any]:
         "pitch": row["pitch"],
         "loudness": row["loudness"],
         "temperature": row["temperature"],
+        "speech_sample_rate": row["speech_sample_rate"] if "speech_sample_rate" in keys else 22050,
+        "dict_id": row["dict_id"] if "dict_id" in keys else None,
         "prompt_count": row["prompt_count"],
         "avg_wer": row["avg_wer"],
         "avg_cer": row["avg_cer"],
@@ -100,6 +116,8 @@ def _deserialize_run(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def _deserialize_result(row: sqlite3.Row) -> dict[str, Any]:
+    keys = set(row.keys())
+    warnings_raw = row["warnings_json"] if "warnings_json" in keys else "[]"
     return {
         "id": row["id"],
         "run_id": row["run_id"],
@@ -117,6 +135,7 @@ def _deserialize_result(row: sqlite3.Row) -> dict[str, Any]:
         "cer": row["cer"],
         "digit_retention": row["digit_retention"],
         "diff_tokens": json.loads(row["diff_tokens_json"] or "[]"),
+        "warnings": json.loads(warnings_raw or "[]"),
         "mos_rating": row["mos_rating"],
         "failure_tags": json.loads(row["failure_tags_json"] or "[]"),
         "error": row["error"],
@@ -131,8 +150,9 @@ def create_run(run: dict[str, Any]) -> None:
             INSERT INTO runs (
                 id, created_at, tts_model, stt_model, stt_mode, category,
                 language_code, speakers_json, pace, pitch, loudness, temperature,
-                prompt_count, avg_wer, avg_cer, avg_latency_ms, avg_digit_retention, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                speech_sample_rate, dict_id, prompt_count, avg_wer, avg_cer,
+                avg_latency_ms, avg_digit_retention, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 run["id"],
@@ -147,6 +167,8 @@ def create_run(run: dict[str, Any]) -> None:
                 run["pitch"],
                 run["loudness"],
                 run["temperature"],
+                run.get("speech_sample_rate", 22050),
+                run.get("dict_id"),
                 run["prompt_count"],
                 run["avg_wer"],
                 run["avg_cer"],
@@ -164,9 +186,9 @@ def insert_result(result: dict[str, Any]) -> None:
             INSERT INTO results (
                 id, run_id, prompt_id, category, original_text, language_code,
                 speaker, audio_filename, transcript, tts_latency_ms, stt_latency_ms,
-                wer, cer, digit_retention, diff_tokens_json, mos_rating,
-                failure_tags_json, error, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                wer, cer, digit_retention, diff_tokens_json, warnings_json,
+                mos_rating, failure_tags_json, error, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 result["id"],
@@ -184,6 +206,7 @@ def insert_result(result: dict[str, Any]) -> None:
                 result.get("cer"),
                 result.get("digit_retention"),
                 json.dumps(result.get("diff_tokens", [])),
+                json.dumps(result.get("warnings", [])),
                 result.get("mos_rating"),
                 json.dumps(result.get("failure_tags", [])),
                 result.get("error"),

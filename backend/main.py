@@ -82,7 +82,9 @@ class CreateRunRequest(BaseModel):
     pace: float = Field(default=1.0, ge=0.5, le=2.0)
     pitch: float = Field(default=0.0, ge=-0.5, le=0.5)
     loudness: float = Field(default=1.0, ge=0.1, le=2.5)
-    temperature: float = Field(default=0.6, ge=0.01, le=1.0)
+    temperature: float | None = Field(default=0.6, ge=0.01, le=1.0)
+    speech_sample_rate: int = Field(default=22050)
+    dict_id: str | None = Field(default=None)
     prompt_ids: list[str] | None = None
     max_prompts: int | None = Field(default=None, ge=1, le=50)
     tts_model: str | None = None
@@ -224,6 +226,22 @@ async def create_and_execute_run(req: CreateRunRequest) -> dict[str, Any]:
     run_id = f"run-{uuid.uuid4().hex[:8]}"
     created_at = _utc_now_iso()
 
+    # Validate 500-char limit upfront for Bulbul v4 Pro
+    if "v4-pro" in tts_model.lower():
+        over_limit = [
+            f"{p['id']} ({len(p['text'])} chars)"
+            for p in selected
+            if len(p["text"]) > sarvam_client.PRO_MAX_CHARS
+        ]
+        if over_limit:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Bulbul v4 Pro enforces a {sarvam_client.PRO_MAX_CHARS}-character limit "
+                    f"(including tags). Exceeded by: {', '.join(over_limit)}"
+                ),
+            )
+
     database.create_run(
         {
             "id": run_id,
@@ -237,7 +255,9 @@ async def create_and_execute_run(req: CreateRunRequest) -> dict[str, Any]:
             "pace": req.pace,
             "pitch": req.pitch,
             "loudness": req.loudness,
-            "temperature": req.temperature,
+            "temperature": req.temperature if req.temperature is not None else 0.6,
+            "speech_sample_rate": req.speech_sample_rate,
+            "dict_id": req.dict_id.strip() if req.dict_id and req.dict_id.strip() else None,
             "prompt_count": len(selected) * len(speakers),
             "avg_wer": 0.0,
             "avg_cer": 0.0,
@@ -276,6 +296,7 @@ async def create_and_execute_run(req: CreateRunRequest) -> dict[str, Any]:
                 "cer": None,
                 "digit_retention": None,
                 "diff_tokens": [],
+                "warnings": [],
                 "mos_rating": None,
                 "failure_tags": [],
                 "error": None,
@@ -293,9 +314,12 @@ async def create_and_execute_run(req: CreateRunRequest) -> dict[str, Any]:
                     pitch=req.pitch,
                     loudness=req.loudness,
                     temperature=req.temperature,
+                    speech_sample_rate=req.speech_sample_rate,
+                    dict_id=req.dict_id,
                 )
                 record["audio_filename"] = audio_filename
                 record["tts_latency_ms"] = tts_out["latency_ms"]
+                record["warnings"] = tts_out.get("warnings", [])
 
                 stt_out = await sarvam_client.transcribe_stt(
                     audio_path=audio_path,
@@ -387,6 +411,7 @@ async def generate_report(run_id: str) -> dict[str, Any]:
         r
         for r in results
         if r.get("error")
+        or (r.get("warnings") and len(r["warnings"]) > 0)
         or (r.get("wer") is not None and r["wer"] >= 15.0)
         or (r.get("digit_retention") is not None and r["digit_retention"] < 100.0)
         or (r.get("failure_tags") and len(r["failure_tags"]) > 0)

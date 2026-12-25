@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
 
+const PRO_TAGS = [
+  '<happy>',
+  '<sad>',
+  '<whisper>',
+  '<LUST>',
+  '[LAUGH]',
+  '[CRY]',
+  '[SIGH]',
+  '[COUGH]',
+];
+const MAX_PROMPT_CHARS = 500;
+
 export default function TestSuiteDrawer({
   open,
   prompts,
@@ -20,6 +32,16 @@ export default function TestSuiteDrawer({
   const [newLang, setNewLang] = useState('hi-IN');
 
   if (!open) return null;
+
+  const insertTag = (tag) => {
+    setNewText((prev) => {
+      if (!prev) return `${tag} `;
+      const sep = prev.endsWith(' ') ? '' : ' ';
+      return `${prev}${sep}${tag} `;
+    });
+  };
+
+  const overLimit = newText.length > MAX_PROMPT_CHARS;
 
   const handleGenerate = async () => {
     setError('');
@@ -126,14 +148,54 @@ export default function TestSuiteDrawer({
           </div>
 
           {/* Add Custom Prompt */}
-          <form onSubmit={handleAdd} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
-            <div className="text-xs font-semibold text-zinc-300">Add Custom Prompt</div>
+          <form onSubmit={handleAdd} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold text-zinc-300">Add Custom Prompt</div>
+              <span
+                className={`font-mono text-[11px] font-medium ${
+                  overLimit
+                    ? 'text-rose-400'
+                    : newText.length >= 450
+                    ? 'text-amber-400'
+                    : 'text-zinc-500'
+                }`}
+              >
+                {newText.length} / {MAX_PROMPT_CHARS} chars
+              </span>
+            </div>
+
+            {/* Tag Injector Toolbar */}
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-1.5">
+              <span className="px-1 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                Tags:
+              </span>
+              {PRO_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => insertTag(tag)}
+                  className={`rounded border px-1.5 py-0.5 font-mono text-[10.5px] transition ${
+                    tag.startsWith('<')
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                  }`}
+                  title={`Insert ${tag} into prompt`}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+
             <textarea
-              rows={2}
+              rows={3}
               value={newText}
               onChange={(e) => setNewText(e.target.value)}
-              placeholder="Enter tricky prompt with OTPs, UPI IDs, Hinglish, Rx dosages..."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
+              placeholder="Enter tricky prompt with emotion/sound tags, OTPs, UPI IDs, Hinglish, Rx dosages..."
+              className={`w-full rounded-lg border bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none ${
+                overLimit
+                  ? 'border-rose-500/60 focus:border-rose-500'
+                  : 'border-zinc-800 focus:border-emerald-500/60'
+              }`}
             />
             <div className="flex gap-2">
               <input
@@ -154,7 +216,8 @@ export default function TestSuiteDrawer({
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-700"
+                disabled={overLimit || !newText.trim()}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add

@@ -59,7 +59,13 @@ export default function ExportModal({ open, run, onClose }) {
               Export & AI QA Report
             </h2>
             <p className="font-mono text-[11px] text-zinc-500">
-              {run.id} · {run.tts_model} · {run.results?.length || 0} rows
+              {run.id} ·{' '}
+              {(run.tts_model || '').toLowerCase().includes('v4-pro')
+                ? 'Latest TTS'
+                : (run.tts_model || '').toLowerCase().includes('v4-flash')
+                  ? 'Baseline TTS'
+                  : 'Sarvam TTS'}{' '}
+              · {run.results?.length || 0} rows
             </p>
           </div>
           <button

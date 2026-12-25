@@ -26,6 +26,11 @@ export default function ResultsTable({ results = [], onUpdateFeedback }) {
   const [query, setQuery] = useState('');
   const [speakerFilter, setSpeakerFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [expandedWarnings, setExpandedWarnings] = useState({});
+
+  const toggleWarnings = (rowId) => {
+    setExpandedWarnings((prev) => ({ ...prev, [rowId]: !prev[rowId] }));
+  };
 
   const speakers = useMemo(
     () => Array.from(new Set(results.map((r) => r.speaker))),
@@ -207,7 +212,27 @@ export default function ResultsTable({ results = [], onUpdateFeedback }) {
                       <span className="rounded border border-zinc-700 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10.5px] text-zinc-300">
                         {row.tts_latency_ms !== null ? `${Math.round(row.tts_latency_ms)}ms` : '—'}
                       </span>
+                      {Array.isArray(row.warnings) && row.warnings.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => toggleWarnings(row.id)}
+                          title={row.warnings.join(' | ')}
+                          className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-amber-300 transition hover:bg-amber-500/25"
+                        >
+                          <AlertTriangle className="h-3 w-3" />
+                          {row.warnings.length} warn
+                        </button>
+                      )}
                     </div>
+                    {expandedWarnings[row.id] &&
+                      Array.isArray(row.warnings) &&
+                      row.warnings.length > 0 && (
+                        <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 font-mono text-[10.5px] leading-relaxed text-amber-200">
+                          {row.warnings.map((w, i) => (
+                            <div key={i}>• {w}</div>
+                          ))}
+                        </div>
+                      )}
                   </td>
 
                   {/* Human MOS Rating + Failure Tag Pills */}

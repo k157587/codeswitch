@@ -2,6 +2,7 @@ import { Activity, Database, FileText, Sparkles, Terminal } from 'lucide-react';
 
 export default function Header({
   health,
+  activeTtsModel,
   runs,
   activeRunId,
   onSelectRun,
@@ -9,6 +10,12 @@ export default function Header({
   onOpenExport,
 }) {
   const apiReady = health?.api_key_configured;
+  const rawModel = (activeTtsModel || health?.tts_model || '').toLowerCase();
+  const badgeModel = rawModel.includes('v4-pro')
+    ? 'Latest TTS'
+    : rawModel.includes('v4-flash')
+      ? 'Baseline TTS'
+      : 'Sarvam TTS';
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
@@ -24,7 +31,7 @@ export default function Header({
                 CodeSwitch Bench
               </h1>
               <span className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-400">
-                {health?.tts_model || 'bulbul:v4-flash'}
+                {badgeModel}
               </span>
             </div>
             <p className="font-mono text-[11px] text-zinc-500">

@@ -11,6 +11,7 @@ import ExportModal from './components/ExportModal.jsx';
 
 export default function App() {
   const [health, setHealth] = useState(null);
+  const [ttsModel, setTtsModel] = useState('bulbul:v4-pro');
   const [prompts, setPrompts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [runs, setRuns] = useState([]);
@@ -44,6 +45,9 @@ export default function App() {
       try {
         const [h] = await Promise.all([api.getHealth(), loadSuite(), loadRuns()]);
         setHealth(h);
+        if (h?.tts_model) {
+          setTtsModel(h.tts_model);
+        }
       } catch (err) {
         setBannerError(`Backend connection error: ${err.message}. Is FastAPI running on port 8000?`);
       }
@@ -109,6 +113,7 @@ export default function App() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <Header
         health={health}
+        activeTtsModel={ttsModel}
         runs={runs}
         activeRunId={activeRun?.id}
         onSelectRun={handleSelectRun}
@@ -136,7 +141,8 @@ export default function App() {
 
         <RunControls
           categories={categories}
-          defaultTtsModel={health?.tts_model}
+          ttsModel={ttsModel}
+          onTtsModelChange={setTtsModel}
           isRunning={isRunning}
           onStartRun={handleStartRun}
         />
