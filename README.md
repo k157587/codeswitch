@@ -4,6 +4,16 @@ Automated QA and stress-test dashboard for **Sarvam AI's Bulbul v4 Pro TTS** mod
 
 Evaluates Indian TTS prompts across OTP & Banking, UPI & Acronyms, Hinglish Code-Switch, Medical Prescriptions, and Numbers & Dates using round-trip **Saaras v4 STT**, computes WER, CER, Exact Digit Retention %, wall-clock latency, and inline word-level diffs, and uses **Sarvam-105B** to generate new adversarial test cases and Discord-ready Markdown QA reports.
 
+## Sarvam AI Products & APIs Used
+
+All API calls are implemented in [`backend/sarvam_client.py`](backend/sarvam_client.py) using the `api-subscription-key` header (`SARVAM_API_KEY`) against `SARVAM_BASE_URL` (default `https://api.sarvam.ai`).
+
+| Sarvam Product | Model (Env Override) | API Endpoint | Usage |
+| --- | --- | --- | --- |
+| **Bulbul TTS** | `bulbul:v4-flash` (`TTS_MODEL`, e.g. `bulbul:v4-pro`) | `POST /text-to-speech` | Synthesizes WAV audio from test prompts and measures wall-clock latency during benchmark runs (`POST /api/runs`). |
+| **Saaras STT** | `saaras:v4` (`STT_MODEL`) | `POST /speech-to-text` | Transcribes generated WAV audio back to text (default mode: `codemix`) for round-trip WER, CER, and digit-retention scoring. |
+| **Sarvam-105B (LLM)** | `sarvam-105b` (`LLM_MODEL`) | `POST /v1/chat/completions` | Generates new adversarial TTS test prompts (`POST /api/test-suite/generate`) and Discord-ready Markdown QA reports (`POST /api/runs/{run_id}/report`). |
+
 ## Architecture
 
 - **Backend (`backend/`)**: Python FastAPI, `httpx`, `python-dotenv`, SQLite persistence (`backend/codeswitch.db`), WAV audio saved to `backend/audio/`.
