@@ -11,6 +11,14 @@ const PRO_TAGS = [
   '[SIGH]',
   '[COUGH]',
 ];
+const DEFAULT_CATEGORIES = [
+  'OTP & Banking',
+  'UPI & Acronyms',
+  'Hinglish Code-Switch',
+  'Medical Prescriptions',
+  'Numbers & Dates',
+];
+const CUSTOM_OPTION = '__custom__';
 const MAX_PROMPT_CHARS = 500;
 
 export default function TestSuiteDrawer({
@@ -22,16 +30,27 @@ export default function TestSuiteDrawer({
   onAddPrompt,
   onDeletePrompt,
 }) {
+  const categoryOptions = Array.from(
+    new Set([...DEFAULT_CATEGORIES, ...(categories || [])])
+  );
+
   const [genCategory, setGenCategory] = useState('OTP & Banking');
+  const [genCustomCat, setGenCustomCat] = useState('');
   const [genLang, setGenLang] = useState('hi-IN');
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
   const [newText, setNewText] = useState('');
   const [newCat, setNewCat] = useState('Hinglish Code-Switch');
+  const [newCustomCat, setNewCustomCat] = useState('');
   const [newLang, setNewLang] = useState('hi-IN');
 
   if (!open) return null;
+
+  const resolvedGenCategory =
+    genCategory === CUSTOM_OPTION ? genCustomCat.trim() : genCategory;
+  const resolvedNewCategory =
+    newCat === CUSTOM_OPTION ? newCustomCat.trim() : newCat;
 
   const insertTag = (tag) => {
     setNewText((prev) => {
@@ -44,10 +63,15 @@ export default function TestSuiteDrawer({
   const overLimit = newText.length > MAX_PROMPT_CHARS;
 
   const handleGenerate = async () => {
+    if (!resolvedGenCategory) return;
     setError('');
     setGenerating(true);
     try {
-      await onGenerate({ category: genCategory, language_code: genLang, count: 5 });
+      await onGenerate({
+        category: resolvedGenCategory,
+        language_code: genLang,
+        count: 5,
+      });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -57,11 +81,11 @@ export default function TestSuiteDrawer({
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!newText.trim()) return;
+    if (!newText.trim() || !resolvedNewCategory) return;
     setError('');
     try {
       await onAddPrompt({
-        category: newCat,
+        category: resolvedNewCategory,
         language_code: newLang,
         text: newText.trim(),
         notes: 'Custom prompt',
@@ -107,13 +131,18 @@ export default function TestSuiteDrawer({
               Generate 5 Adversarial Cases (Sarvam 105B)
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <input
-                type="text"
+              <select
                 value={genCategory}
                 onChange={(e) => setGenCategory(e.target.value)}
-                placeholder="Category name"
                 className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none sm:col-span-2"
-              />
+              >
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value={CUSTOM_OPTION}>+ Custom category...</option>
+              </select>
               <select
                 value={genLang}
                 onChange={(e) => setGenLang(e.target.value)}
@@ -128,9 +157,18 @@ export default function TestSuiteDrawer({
                 <option value="mr-IN">mr-IN</option>
               </select>
             </div>
+            {genCategory === CUSTOM_OPTION && (
+              <input
+                type="text"
+                value={genCustomCat}
+                onChange={(e) => setGenCustomCat(e.target.value)}
+                placeholder="Enter custom category name..."
+                className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
+              />
+            )}
             <button
               onClick={handleGenerate}
-              disabled={generating || !genCategory.trim()}
+              disabled={generating || !resolvedGenCategory}
               className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
             >
               {generating ? (
@@ -198,12 +236,18 @@ export default function TestSuiteDrawer({
               }`}
             />
             <div className="flex gap-2">
-              <input
-                type="text"
+              <select
                 value={newCat}
                 onChange={(e) => setNewCat(e.target.value)}
-                className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
-              />
+                className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+              >
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value={CUSTOM_OPTION}>+ Custom category...</option>
+              </select>
               <select
                 value={newLang}
                 onChange={(e) => setNewLang(e.target.value)}
@@ -216,13 +260,22 @@ export default function TestSuiteDrawer({
               </select>
               <button
                 type="submit"
-                disabled={overLimit || !newText.trim()}
+                disabled={overLimit || !newText.trim() || !resolvedNewCategory}
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
               </button>
             </div>
+            {newCat === CUSTOM_OPTION && (
+              <input
+                type="text"
+                value={newCustomCat}
+                onChange={(e) => setNewCustomCat(e.target.value)}
+                placeholder="Enter custom category name..."
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
+              />
+            )}
           </form>
 
           {/* Existing Prompts */}
