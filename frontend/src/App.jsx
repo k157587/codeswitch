@@ -31,9 +31,8 @@ export default function App() {
     const data = await api.listRuns();
     const list = data.runs || [];
     setRuns(list);
-    const targetId = selectId || (list[0] && list[0].id);
-    if (targetId) {
-      const full = await api.getRun(targetId);
+    if (selectId) {
+      const full = await api.getRun(selectId);
       setActiveRun(full);
     } else {
       setActiveRun(null);
@@ -55,10 +54,35 @@ export default function App() {
   }, [loadSuite, loadRuns]);
 
   const handleSelectRun = async (runId) => {
-    if (!runId) return;
+    if (!runId) {
+      setActiveRun(null);
+      return;
+    }
     try {
       const full = await api.getRun(runId);
       setActiveRun(full);
+    } catch (err) {
+      setBannerError(err.message);
+    }
+  };
+
+  const handleClearView = () => {
+    setActiveRun(null);
+    setBannerError('');
+  };
+
+  const handleDeleteRun = async () => {
+    if (!activeRun?.id) return;
+    const confirmed = window.confirm(
+      `Permanently delete run ${activeRun.id} and its generated audio files?`
+    );
+    if (!confirmed) return;
+    setBannerError('');
+    try {
+      await api.deleteRun(activeRun.id);
+      const listData = await api.listRuns();
+      setRuns(listData.runs || []);
+      setActiveRun(null);
     } catch (err) {
       setBannerError(err.message);
     }
@@ -117,6 +141,8 @@ export default function App() {
         runs={runs}
         activeRunId={activeRun?.id}
         onSelectRun={handleSelectRun}
+        onClearView={handleClearView}
+        onDeleteRun={handleDeleteRun}
         onOpenSuite={() => setSuiteOpen(true)}
         onOpenExport={() => setExportOpen(true)}
       />

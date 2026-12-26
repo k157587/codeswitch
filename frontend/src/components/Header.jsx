@@ -1,4 +1,4 @@
-import { Activity, Database, FileText, Sparkles, Terminal } from 'lucide-react';
+import { Activity, Database, FileText, Sparkles, Terminal, Trash2, X } from 'lucide-react';
 
 export default function Header({
   health,
@@ -6,6 +6,8 @@ export default function Header({
   runs,
   activeRunId,
   onSelectRun,
+  onClearView,
+  onDeleteRun,
   onOpenSuite,
   onOpenExport,
 }) {
@@ -70,6 +72,9 @@ export default function Header({
                 onChange={(e) => onSelectRun(e.target.value)}
                 className="bg-transparent font-mono text-xs text-zinc-200 focus:outline-none"
               >
+                <option value="" className="bg-zinc-900 text-zinc-400">
+                  Select a run ({runs.length})...
+                </option>
                 {runs.map((r) => (
                   <option key={r.id} value={r.id} className="bg-zinc-900 text-zinc-200">
                     {r.id} · {r.category} ({r.prompt_count})
@@ -77,6 +82,28 @@ export default function Header({
                 ))}
               </select>
             </div>
+          )}
+
+          {activeRunId && (
+            <>
+              <button
+                onClick={onClearView}
+                title="Clear current results from view (keeps saved run)"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <X className="h-3.5 w-3.5 text-zinc-400" />
+                Clear View
+              </button>
+
+              <button
+                onClick={onDeleteRun}
+                title="Permanently delete this run and its audio files"
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Run
+              </button>
+            </>
           )}
 
           <button
